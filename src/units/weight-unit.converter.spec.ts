@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { WeightUnitConverter, roundTo } from "./weight-unit.converter";
-import { isWeightUnit, SUPPORTED_WEIGHT_UNITS } from "./weight-units";
+import { isWeightUnit, SUPPORTED_WEIGHT_UNITS, WEIGHT_UNITS } from "./weight-units";
 
 describe("WeightUnitConverter", () => {
   const converter = new WeightUnitConverter();
@@ -32,8 +32,11 @@ describe("WeightUnitConverter", () => {
 });
 
 describe("weight unit registry", () => {
-  it("lists every supported unit", () => {
-    expect(SUPPORTED_WEIGHT_UNITS).toEqual(["kg", "lb"]);
+  it("derives the supported units from the registry", () => {
+    expect(SUPPORTED_WEIGHT_UNITS).toEqual(expect.arrayContaining(["kg", "lb"]));
+    expect([...SUPPORTED_WEIGHT_UNITS]).toEqual(
+      Object.keys(WEIGHT_UNITS) as typeof SUPPORTED_WEIGHT_UNITS,
+    );
   });
 
   it("rejects unknown units and prototype keys", () => {

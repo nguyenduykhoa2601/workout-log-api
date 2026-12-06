@@ -4,7 +4,7 @@ import { type Pool } from "pg";
 
 const MIGRATION_LOCK_ID = 7_340_112;
 
-export interface MigrationResult {
+interface MigrationResult {
   applied: string[];
 }
 

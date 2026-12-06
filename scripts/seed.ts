@@ -2,6 +2,8 @@ import { parseArgs } from "node:util";
 import pino from "pino";
 import { validateEnv } from "../src/config/configuration";
 import { createPool } from "../src/database/pool";
+import { exerciseKey } from "../src/exercises/exercise-name";
+import { WEIGHT_UNITS } from "../src/units/weight-units";
 
 const logger = pino({ name: "seed" });
 
@@ -37,36 +39,49 @@ const { values: args } = parseArgs({
  * Rows are generated inside Postgres with generate_series so that seeding
  * 150k entries takes seconds. Weights trend upward over time so personal
  * records are spread across the history instead of clustering randomly.
+ * Keys, unit factors and the kg normalization mirror what the API stores.
  */
+const KG_PER_LB = WEIGHT_UNITS.lb.kilogramsPerUnit;
+
 const SEED_SQL = `
   WITH new_entries AS (
     INSERT INTO workout_entries (id, user_id, exercise_name, exercise_key, performed_at)
-    SELECT gen_random_uuid(), $1, name, lower(name),
+    SELECT gen_random_uuid(), $1, ($4::text[])[pick], ($5::text[])[pick],
            now() - make_interval(secs => random() * $3::float8 * 365 * 86400)
     FROM generate_series(1, $2::int) AS g
     CROSS JOIN LATERAL (
-      SELECT ($4::text[])[1 + floor(random() * cardinality($4::text[]))::int] AS name
+      SELECT 1 + floor(random() * cardinality($4::text[]))::int AS pick
       WHERE g > 0
     ) picked
     RETURNING id, user_id, exercise_key, performed_at
   ),
-  new_sets AS (
+  raw_sets AS (
     SELECT e.id, e.user_id, e.exercise_key, e.performed_at, position,
            (3 + floor(random() * 10))::int AS reps,
            CASE WHEN random() < 0.3 THEN 'lb' ELSE 'kg' END AS unit,
-           round((40 + random() * 60
-                 + 40 * (1 - extract(epoch FROM now() - e.performed_at) / ($3::float8 * 365 * 86400))
-                 )::numeric, 1) AS weight_kg
+           40 + random() * 60
+             + 40 * (1 - extract(epoch FROM now() - e.performed_at) / ($3::float8 * 365 * 86400))
+             AS target_kg
     FROM new_entries e
     CROSS JOIN LATERAL generate_series(0, 2 + floor(random() * 3)::int) AS position
+  ),
+  logged_sets AS (
+    SELECT *,
+           round((target_kg / CASE WHEN unit = 'lb' THEN ${KG_PER_LB} ELSE 1 END)::numeric, 1)
+             AS weight
+    FROM raw_sets
+  ),
+  normalized_sets AS (
+    SELECT *,
+           round(weight * CASE WHEN unit = 'lb' THEN ${KG_PER_LB} ELSE 1 END, 4) AS weight_kg
+    FROM logged_sets
   )
   INSERT INTO workout_sets
     (entry_id, position, user_id, exercise_key, performed_at,
      reps, weight, unit, weight_kg, volume_kg, estimated_1rm_kg)
-  SELECT id, position, user_id, exercise_key, performed_at, reps,
-         CASE WHEN unit = 'lb' THEN round(weight_kg / 0.45359237, 1) ELSE weight_kg END,
-         unit, weight_kg, round(weight_kg * reps, 4), round(weight_kg * (1 + reps / 30.0), 4)
-  FROM new_sets
+  SELECT id, position, user_id, exercise_key, performed_at, reps, weight, unit, weight_kg,
+         round(weight_kg * reps, 4), round(weight_kg * (1 + reps / 30.0), 4)
+  FROM normalized_sets
 `;
 
 async function seedUser(
@@ -77,7 +92,7 @@ async function seedUser(
 ): Promise<void> {
   for (let done = 0; done < total; done += BATCH_SIZE) {
     const size = Math.min(BATCH_SIZE, total - done);
-    await pool.query(SEED_SQL, [userId, size, years, EXERCISES]);
+    await pool.query(SEED_SQL, [userId, size, years, EXERCISES, EXERCISES.map(exerciseKey)]);
   }
 }
 

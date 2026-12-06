@@ -24,10 +24,10 @@ import {
 } from "../../common/validation/validators";
 import { SUPPORTED_WEIGHT_UNITS, type WeightUnit } from "../../units/weight-units";
 
-export const MAX_REPS = 1000;
-export const MAX_WEIGHT = 10_000;
-export const HARD_MAX_ENTRIES = 1000;
-export const HARD_MAX_SETS_PER_ENTRY = 200;
+const MAX_REPS = 1000;
+const MAX_WEIGHT = 10_000;
+const HARD_MAX_ENTRIES = 1000;
+const HARD_MAX_SETS_PER_ENTRY = 200;
 
 // class-validator runs decorators bottom-up and stopAtFirstError keeps only the first
 // failure, so presence and type checks sit closest to the property.

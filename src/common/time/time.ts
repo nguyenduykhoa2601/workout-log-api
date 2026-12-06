@@ -16,7 +16,7 @@ export function isValidTimezone(zone: unknown): zone is string {
   return typeof zone === "string" && IANAZone.isValidZone(zone);
 }
 
-export function isDateOnly(value: string): boolean {
+function isDateOnly(value: string): boolean {
   return DATE_ONLY.test(value);
 }
 

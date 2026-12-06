@@ -6,9 +6,9 @@ import {
   MaxCodePoints,
   NoControlCharacters,
 } from "../../common/validation/validators";
-import { UnitQueryDto } from "../../workouts/dto/history-query.dto";
+import { UnitTimezoneQueryDto } from "../../workouts/dto/history-query.dto";
 
-export class RecordsQueryDto extends UnitQueryDto {
+export class RecordsQueryDto extends UnitTimezoneQueryDto {
   @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)

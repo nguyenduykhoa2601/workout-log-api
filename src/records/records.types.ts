@@ -18,9 +18,7 @@ export interface PersonalRecords {
   bestEstimatedOneRepMax: RecordSet | null;
 }
 
-export type RecordMetric = keyof PersonalRecords;
-
-export const RECORD_METRICS: RecordMetric[] = [
+export const RECORD_METRICS: (keyof PersonalRecords)[] = [
   "heaviestSet",
   "highestVolumeSet",
   "bestEstimatedOneRepMax",

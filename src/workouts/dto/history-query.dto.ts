@@ -9,7 +9,7 @@ import {
 } from "../../common/validation/validators";
 import { SUPPORTED_WEIGHT_UNITS, type WeightUnit } from "../../units/weight-units";
 
-export const HARD_MAX_PAGE_SIZE = 500;
+const HARD_MAX_PAGE_SIZE = 500;
 
 export class UnitQueryDto {
   @IsIn(SUPPORTED_WEIGHT_UNITS, {
@@ -18,13 +18,15 @@ export class UnitQueryDto {
   @IsOptional()
   @TrimLowercase()
   unit?: WeightUnit;
+}
 
+export class UnitTimezoneQueryDto extends UnitQueryDto {
   @IsTimezone()
   @IsOptional()
   timezone?: string;
 }
 
-export class HistoryQueryDto extends UnitQueryDto {
+export class HistoryQueryDto extends UnitTimezoneQueryDto {
   @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)

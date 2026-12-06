@@ -7,11 +7,11 @@ import {
   MaxCodePoints,
   NoControlCharacters,
 } from "../../common/validation/validators";
-import { UnitQueryDto } from "../../workouts/dto/history-query.dto";
+import { UnitTimezoneQueryDto } from "../../workouts/dto/history-query.dto";
 
-export const PERIODS: PeriodUnit[] = ["week", "month", "quarter", "year"];
+const PERIODS: PeriodUnit[] = ["week", "month", "quarter", "year"];
 
-export class CompareQueryDto extends UnitQueryDto {
+export class CompareQueryDto extends UnitTimezoneQueryDto {
   @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)

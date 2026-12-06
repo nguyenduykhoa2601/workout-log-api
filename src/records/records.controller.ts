@@ -23,7 +23,7 @@ export interface RecordsResponse {
   meta: { message?: string };
 }
 
-export function emptyMessage(exerciseName: string, ranged: boolean): string {
+function emptyMessage(exerciseName: string, ranged: boolean): string {
   return `No weighted sets logged for ${exerciseName}${ranged ? " in this range" : " yet"}`;
 }
 

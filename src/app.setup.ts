@@ -5,11 +5,12 @@ import { requireJsonBody } from "./common/request/http-guards";
 import { requestIdMiddleware } from "./common/request/request-id";
 import { createValidationPipe } from "./common/validation/validation.pipe";
 
-export const API_PREFIX = "api/v1";
-export const JSON_BODY_LIMIT = "1mb";
+const API_PREFIX = "api/v1";
+const JSON_BODY_LIMIT = "1mb";
 
 export function configureApp(app: INestApplication): void {
   const express = app as NestExpressApplication;
+  express.disable("x-powered-by");
   express.use(requestIdMiddleware);
   express.use(requireJsonBody);
   express.useBodyParser("json", { limit: JSON_BODY_LIMIT });

@@ -9,6 +9,5 @@ import { WorkoutsService } from "./workouts.service";
   imports: [IdempotencyModule],
   controllers: [WorkoutsController],
   providers: [WorkoutsService, WorkoutsRepository, WorkoutPresenter],
-  exports: [WorkoutPresenter],
 })
 export class WorkoutsModule {}
