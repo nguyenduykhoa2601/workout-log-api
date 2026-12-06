@@ -12,7 +12,8 @@
     "test": "bun test",
     "migrate": "bun run scripts/migrate.ts",
     "seed": "bun run scripts/seed.ts",
-    "benchmark": "bun run scripts/benchmark.ts"
+    "benchmark": "bun run scripts/benchmark.ts",
+    "test:integration": "bun test ./test"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
