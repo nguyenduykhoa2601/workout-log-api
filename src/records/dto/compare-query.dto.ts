@@ -2,6 +2,7 @@ import { IsDefined, IsIn, IsNotEmpty, IsOptional, IsString } from "class-validat
 import { type PeriodUnit } from "../../common/time/time";
 import { Trim, TrimLowercase } from "../../common/validation/transforms";
 import {
+  HasLetterOrDigit,
   IsIsoDateOrDateTime,
   MaxCodePoints,
   NoControlCharacters,
@@ -11,6 +12,7 @@ import { UnitQueryDto } from "../../workouts/dto/history-query.dto";
 export const PERIODS: PeriodUnit[] = ["week", "month", "quarter", "year"];
 
 export class CompareQueryDto extends UnitQueryDto {
+  @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()

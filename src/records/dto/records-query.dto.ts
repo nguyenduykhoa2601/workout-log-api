@@ -1,6 +1,7 @@
 import { IsDefined, IsNotEmpty, IsOptional, IsString } from "class-validator";
 import { Trim } from "../../common/validation/transforms";
 import {
+  HasLetterOrDigit,
   IsIsoDateOrDateTime,
   MaxCodePoints,
   NoControlCharacters,
@@ -8,6 +9,7 @@ import {
 import { UnitQueryDto } from "../../workouts/dto/history-query.dto";
 
 export class RecordsQueryDto extends UnitQueryDto {
+  @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()

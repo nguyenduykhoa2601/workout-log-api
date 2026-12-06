@@ -14,6 +14,18 @@ describe("exerciseKey", () => {
   it("normalizes case and whitespace", () => {
     expect(exerciseKey("  Bench   PRESS ")).toBe("bench press");
   });
+
+  it("treats hyphens and underscores as word separators", () => {
+    expect(exerciseKey("Bench-Press")).toBe("bench press");
+    expect(exerciseKey("pull_up")).toBe("pull up");
+    expect(exerciseKey("Push - Up")).toBe("push up");
+  });
+
+  it("folds unicode variants and drops invisible characters", () => {
+    expect(exerciseKey("Cafe\u0301 Squat")).toBe(exerciseKey("Caf\u00e9 Squat"));
+    expect(exerciseKey("Bench\u200b Press")).toBe("bench press");
+    expect(exerciseKey("\uff22ench Press")).toBe("bench press");
+  });
 });
 
 describe("InMemoryExerciseCatalog", () => {

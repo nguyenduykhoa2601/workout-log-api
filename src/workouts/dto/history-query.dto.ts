@@ -2,6 +2,7 @@ import { Type } from "class-transformer";
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from "class-validator";
 import { Trim, TrimLowercase } from "../../common/validation/transforms";
 import {
+  HasLetterOrDigit,
   IsIsoDateOrDateTime,
   IsTimezone,
   MaxCodePoints,
@@ -25,6 +26,7 @@ export class UnitQueryDto {
 }
 
 export class HistoryQueryDto extends UnitQueryDto {
+  @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()

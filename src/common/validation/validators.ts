@@ -78,3 +78,18 @@ export function NoControlCharacters(options?: ValidationOptions): PropertyDecora
       },
     });
 }
+
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+
+export function HasLetterOrDigit(options?: ValidationOptions): PropertyDecorator {
+  return (target, propertyName) =>
+    registerDecorator({
+      name: "hasLetterOrDigit",
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: { message: "$property must contain at least one letter or digit", ...options },
+      validator: {
+        validate: (value: unknown) => typeof value === "string" && LETTER_OR_DIGIT.test(value),
+      },
+    });
+}

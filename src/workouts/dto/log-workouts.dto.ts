@@ -15,6 +15,7 @@ import {
 } from "class-validator";
 import { Trim, TrimLowercase } from "../../common/validation/transforms";
 import {
+  HasLetterOrDigit,
   IsDecimal,
   IsIsoDateOrDateTime,
   IsTimezone,
@@ -56,6 +57,7 @@ export class WorkoutEntryDto {
   @IsDefined()
   date: string;
 
+  @HasLetterOrDigit()
   @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()

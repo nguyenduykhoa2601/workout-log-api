@@ -102,15 +102,24 @@ describe("GET /users/:userId/workouts", () => {
     });
 
     it("treats a percent sign as a literal character", async () => {
-      const { body } = await app.get<HistoryResponse>(workoutsPath(), { exercise: "%" });
+      const { body } = await app.get<HistoryResponse>(workoutsPath(), { exercise: "% Row" });
 
       expect(names(body)).toEqual(["50% Row"]);
     });
 
-    it("treats an underscore as a literal character", async () => {
-      const { body } = await app.get<HistoryResponse>(workoutsPath(), { exercise: "_" });
+    it("rejects a search term without letters or digits instead of matching everything", async () => {
+      const { status, body } = await app.get<ErrorBody>(workoutsPath(), { exercise: "_" });
 
-      expect(body.data).toEqual([]);
+      expect(status).toBe(400);
+      expect(errorFields(body)).toEqual(["exercise"]);
+    });
+
+    it("matches spelling variants of the same exercise", async () => {
+      await log([entry("2026-03-04", "Bench-Press", set(5, 100))]);
+
+      const { body } = await app.get<HistoryResponse>(workoutsPath(), { exercise: "bench press" });
+
+      expect(body.data.map((item) => item.exerciseName)).toContain("Bench Press");
     });
   });
 
