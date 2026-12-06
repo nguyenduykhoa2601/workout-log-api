@@ -7,10 +7,22 @@ import { type AppConfig } from "../config/configuration";
 import { DatabaseService } from "../database/database.service";
 import { EXERCISE_CATALOG, type ExerciseCatalog } from "../exercises/exercise-catalog";
 import { displayExerciseName, exerciseKey } from "../exercises/exercise-name";
+import { IdempotencyRepository } from "../idempotency/idempotency.repository";
+import { stableHash } from "../idempotency/stable-hash";
 import { WeightUnitConverter } from "../units/weight-unit.converter";
 import { type LogWorkoutsDto } from "./dto/log-workouts.dto";
 import { type NewEntry, type StoredEntry } from "./workout.types";
 import { WorkoutsRepository } from "./workouts.repository";
+
+export interface LogResult {
+  entries: StoredEntry[];
+  replayed: boolean;
+}
+
+type SerializedEntry = Omit<StoredEntry, "performedAt" | "createdAt"> & {
+  performedAt: string;
+  createdAt: string;
+};
 
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 const EARLIEST_DATE = new Date("1900-01-01T00:00:00Z");
@@ -20,14 +32,35 @@ export class WorkoutsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly repository: WorkoutsRepository,
+    private readonly idempotency: IdempotencyRepository,
     private readonly converter: WeightUnitConverter,
     private readonly config: ConfigService<AppConfig, true>,
     @Inject(EXERCISE_CATALOG) private readonly catalog: ExerciseCatalog,
   ) {}
 
-  async log(userId: string, dto: LogWorkoutsDto, now = new Date()): Promise<StoredEntry[]> {
+  async log(
+    userId: string,
+    dto: LogWorkoutsDto,
+    idempotencyKey?: string,
+    now = new Date(),
+  ): Promise<LogResult> {
     const entries = this.toNewEntries(userId, dto, now);
-    return this.database.transaction((client) => this.repository.insertEntries(client, entries));
+
+    return this.database.transaction(async (client) => {
+      if (idempotencyKey) {
+        const claim = await this.idempotency.claim<SerializedEntry[]>(
+          client,
+          userId,
+          idempotencyKey,
+          stableHash(dto),
+        );
+        if (!claim.claimed) return { entries: claim.response.map(deserialize), replayed: true };
+      }
+
+      const stored = await this.repository.insertEntries(client, entries);
+      if (idempotencyKey) await this.idempotency.complete(client, userId, idempotencyKey, stored);
+      return { entries: stored, replayed: false };
+    });
   }
 
   private toNewEntries(userId: string, dto: LogWorkoutsDto, now: Date): NewEntry[] {
@@ -76,4 +109,12 @@ export class WorkoutsService {
     if (problems.length > 0) throw ApiException.validation(problems);
     return entries;
   }
+}
+
+function deserialize(entry: SerializedEntry): StoredEntry {
+  return {
+    ...entry,
+    performedAt: new Date(entry.performedAt),
+    createdAt: new Date(entry.createdAt),
+  };
 }
