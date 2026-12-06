@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiException } from "../common/errors/api.exception";
 import { type ErrorDetail, ErrorCode } from "../common/errors/error-codes";
-import { decodeCursor, encodeCursor } from "../common/pagination/cursor";
+import { decodeCursor, encodeCursor, filterFingerprint } from "../common/pagination/cursor";
 import { DEFAULT_TIMEZONE, parseInstant, parseRangeEnd } from "../common/time/time";
 import { type AppConfig } from "../config/configuration";
 import { DatabaseService } from "../database/database.service";
@@ -98,14 +98,21 @@ export class WorkoutsService {
     if (filter.from && filter.to && filter.from >= filter.to) {
       throw ApiException.validation([{ field: "from", message: "from must be before to" }]);
     }
-    if (query.cursor !== undefined) filter.after = decodeCursor(query.cursor);
+    const fingerprint = filterFingerprint({
+      userId,
+      exercise: filter.exerciseLike ?? null,
+      muscleGroup: query.muscleGroup?.toLowerCase() ?? null,
+      from: filter.from?.toISOString() ?? null,
+      to: filter.to?.toISOString() ?? null,
+    });
+    if (query.cursor !== undefined) filter.after = decodeCursor(query.cursor, fingerprint);
 
     const rows = await this.repository.findPage(filter);
     const entries = rows.slice(0, limit);
     const last = entries.at(-1);
     const nextCursor =
       rows.length > limit && last
-        ? encodeCursor({ performedAt: last.performedAt, id: last.id })
+        ? encodeCursor({ performedAt: last.performedAt, id: last.id }, fingerprint)
         : null;
     return { entries, nextCursor };
   }
