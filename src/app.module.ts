@@ -4,6 +4,7 @@ import { LoggingModule } from "./common/logging/logging.module";
 import { configuration } from "./config/configuration";
 import { DatabaseModule } from "./database/database.module";
 import { HealthModule } from "./health/health.module";
+import { UnitsModule } from "./units/units.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { HealthModule } from "./health/health.module";
     }),
     LoggingModule,
     DatabaseModule,
+    UnitsModule,
     HealthModule,
   ],
 })

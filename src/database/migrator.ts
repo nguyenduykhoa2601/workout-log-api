@@ -21,7 +21,9 @@ export async function migrate(pool: Pool, directory: string): Promise<MigrationR
         applied_at timestamptz NOT NULL DEFAULT now()
       )
     `);
-    const { rows } = await client.query<{ version: string }>("SELECT version FROM schema_migrations");
+    const { rows } = await client.query<{ version: string }>(
+      "SELECT version FROM schema_migrations",
+    );
     const done = new Set(rows.map((row) => row.version));
 
     for (const file of files) {
