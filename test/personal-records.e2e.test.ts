@@ -270,11 +270,11 @@ describe("GET /users/:userId/personal-records/compare", () => {
         percentChange: 92,
         improved: true,
       },
-      // 0.66 / 116.67 = 0.57%
+      // 117.3333 - 116.6667 = 0.6667, computed before rounding; 0.6667 / 116.6667 = 0.57%
       bestEstimatedOneRepMax: {
         current: 117.33,
         previous: 116.67,
-        difference: 0.66,
+        difference: 0.67,
         percentChange: 0.57,
         improved: true,
       },

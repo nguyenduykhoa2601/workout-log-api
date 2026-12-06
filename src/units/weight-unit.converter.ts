@@ -22,7 +22,11 @@ export class WeightUnitConverter {
   }
 
   fromKilograms(kilograms: number, unit: WeightUnit): number {
-    return roundTo(kilograms / WEIGHT_UNITS[unit].kilogramsPerUnit, DISPLAY_PRECISION);
+    return roundTo(this.fromKilogramsExact(kilograms, unit), DISPLAY_PRECISION);
+  }
+
+  fromKilogramsExact(kilograms: number, unit: WeightUnit): number {
+    return kilograms / WEIGHT_UNITS[unit].kilogramsPerUnit;
   }
 
   present(

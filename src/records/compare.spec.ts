@@ -47,4 +47,15 @@ describe("compareMetric", () => {
   it("rounds floating point noise", () => {
     expect(compareMetric(102.06, 99.79).difference).toBe(2.27);
   });
+
+  it("computes from unrounded values and rounds only the output", () => {
+    expect(compareMetric(500.024, 500)).toEqual({
+      current: 500.02,
+      previous: 500,
+      difference: 0.02,
+      percentChange: 0,
+      improved: true,
+    });
+    expect(compareMetric(100.004, 100)).toMatchObject({ difference: 0, improved: false });
+  });
 });

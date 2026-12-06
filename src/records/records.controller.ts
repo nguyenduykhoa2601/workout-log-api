@@ -78,10 +78,12 @@ export class RecordsController {
     const result = await this.records.compare(params.userId, query);
     const current = this.presenter.records(result.current.records, unit);
     const previous = this.presenter.records(result.previous.records, unit);
+    const currentRaw = this.presenter.rawValues(result.current.records, unit);
+    const previousRaw = this.presenter.rawValues(result.previous.records, unit);
     const changes = Object.fromEntries(
       RECORD_METRICS.map((metric) => [
         metric,
-        compareMetric(current[metric]?.value ?? null, previous[metric]?.value ?? null),
+        compareMetric(currentRaw[metric], previousRaw[metric]),
       ]),
     ) as Record<keyof PersonalRecords, MetricChange>;
     const empty = current.heaviestSet === null && previous.heaviestSet === null;
