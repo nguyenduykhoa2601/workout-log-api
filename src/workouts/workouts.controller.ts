@@ -1,11 +1,36 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Post, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Res,
+} from "@nestjs/common";
 import { type Response } from "express";
 import { ApiException } from "../common/errors/api.exception";
 import { ErrorCode } from "../common/errors/error-codes";
+import { HistoryQueryDto, UnitQueryDto } from "./dto/history-query.dto";
 import { LogWorkoutsDto } from "./dto/log-workouts.dto";
-import { UserParamsDto } from "./dto/user-params.dto";
+import { EntryParamsDto, UserParamsDto } from "./dto/user-params.dto";
 import { type EntryView, WorkoutPresenter } from "./workout.presenter";
 import { WorkoutsService } from "./workouts.service";
+
+const EMPTY_HISTORY_MESSAGE = "No workouts found for the given filters";
+
+export interface HistoryResponse {
+  data: EntryView[];
+  meta: {
+    count: number;
+    nextCursor: string | null;
+    hasMore: boolean;
+    unit: string | null;
+    message?: string;
+  };
+}
 
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 
@@ -37,5 +62,32 @@ export class WorkoutsController {
       data: result.entries.map((entry) => this.presenter.entry(entry)),
       meta: { created: result.entries.length },
     };
+  }
+
+  @Get()
+  async history(
+    @Param() params: UserParamsDto,
+    @Query() query: HistoryQueryDto,
+  ): Promise<HistoryResponse> {
+    const page = await this.workouts.history(params.userId, query);
+    return {
+      data: page.entries.map((entry) => this.presenter.entry(entry, query.unit)),
+      meta: {
+        count: page.entries.length,
+        nextCursor: page.nextCursor,
+        hasMore: page.nextCursor !== null,
+        unit: query.unit ?? null,
+        ...(page.entries.length === 0 ? { message: EMPTY_HISTORY_MESSAGE } : {}),
+      },
+    };
+  }
+
+  @Get(":entryId")
+  async findOne(
+    @Param() params: EntryParamsDto,
+    @Query() query: UnitQueryDto,
+  ): Promise<{ data: EntryView }> {
+    const entry = await this.workouts.findOne(params.userId, params.entryId);
+    return { data: this.presenter.entry(entry, query.unit) };
   }
 }

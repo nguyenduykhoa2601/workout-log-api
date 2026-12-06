@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiException } from "../common/errors/api.exception";
-import { type ErrorDetail } from "../common/errors/error-codes";
-import { DEFAULT_TIMEZONE, parseInstant } from "../common/time/time";
+import { type ErrorDetail, ErrorCode } from "../common/errors/error-codes";
+import { decodeCursor, encodeCursor } from "../common/pagination/cursor";
+import { DEFAULT_TIMEZONE, parseInstant, parseRangeEnd } from "../common/time/time";
 import { type AppConfig } from "../config/configuration";
 import { DatabaseService } from "../database/database.service";
 import { EXERCISE_CATALOG, type ExerciseCatalog } from "../exercises/exercise-catalog";
@@ -10,13 +11,20 @@ import { displayExerciseName, exerciseKey } from "../exercises/exercise-name";
 import { IdempotencyRepository } from "../idempotency/idempotency.repository";
 import { stableHash } from "../idempotency/stable-hash";
 import { WeightUnitConverter } from "../units/weight-unit.converter";
+import { type HistoryQueryDto } from "./dto/history-query.dto";
 import { type LogWorkoutsDto } from "./dto/log-workouts.dto";
+import { type HistoryFilter } from "./history.types";
 import { type NewEntry, type StoredEntry } from "./workout.types";
 import { WorkoutsRepository } from "./workouts.repository";
 
 export interface LogResult {
   entries: StoredEntry[];
   replayed: boolean;
+}
+
+export interface HistoryPage {
+  entries: StoredEntry[];
+  nextCursor: string | null;
 }
 
 type SerializedEntry = Omit<StoredEntry, "performedAt" | "createdAt"> & {
@@ -61,6 +69,49 @@ export class WorkoutsService {
       if (idempotencyKey) await this.idempotency.complete(client, userId, idempotencyKey, stored);
       return { entries: stored, replayed: false };
     });
+  }
+
+  async history(userId: string, query: HistoryQueryDto): Promise<HistoryPage> {
+    const limits = this.config.get("limits", { infer: true });
+    const limit = Math.min(query.limit ?? limits.pageSizeDefault, limits.pageSizeMax);
+    const timezone = query.timezone ?? DEFAULT_TIMEZONE;
+    const filter: HistoryFilter = { userId, limit: limit + 1 };
+
+    if (query.exercise !== undefined) filter.exerciseLike = exerciseKey(query.exercise);
+    if (query.muscleGroup !== undefined) {
+      if (!this.catalog.hasMuscleGroup(query.muscleGroup)) {
+        throw ApiException.badRequest(
+          ErrorCode.UnknownMuscleGroup,
+          `Unknown muscle group "${query.muscleGroup}"`,
+          {
+            field: "muscleGroup",
+            message: `must be one of: ${this.catalog.muscleGroups().join(", ")}`,
+          },
+        );
+      }
+      filter.exerciseKeys = this.catalog.exerciseKeysFor(query.muscleGroup);
+    }
+    if (query.from !== undefined) filter.from = parseInstant(query.from, timezone);
+    if (query.to !== undefined) filter.to = parseRangeEnd(query.to, timezone);
+    if (filter.from && filter.to && filter.from >= filter.to) {
+      throw ApiException.validation([{ field: "from", message: "from must be before to" }]);
+    }
+    if (query.cursor !== undefined) filter.after = decodeCursor(query.cursor);
+
+    const rows = await this.repository.findPage(filter);
+    const entries = rows.slice(0, limit);
+    const last = entries.at(-1);
+    const nextCursor =
+      rows.length > limit && last
+        ? encodeCursor({ performedAt: last.performedAt, id: last.id })
+        : null;
+    return { entries, nextCursor };
+  }
+
+  async findOne(userId: string, entryId: string): Promise<StoredEntry> {
+    const entry = await this.repository.findById(userId, entryId);
+    if (!entry) throw ApiException.notFound(`Workout entry ${entryId} was not found`);
+    return entry;
   }
 
   private toNewEntries(userId: string, dto: LogWorkoutsDto, now: Date): NewEntry[] {
