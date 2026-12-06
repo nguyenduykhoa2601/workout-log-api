@@ -70,10 +70,12 @@ export class WorkoutsService {
     const problems: ErrorDetail[] = [];
 
     if (dto.entries.length > limits.bulkMaxEntries) {
-      problems.push({
-        field: "entries",
-        message: `entries must contain at most ${limits.bulkMaxEntries} entries per request`,
-      });
+      throw ApiException.validation([
+        {
+          field: "entries",
+          message: `entries must contain at most ${limits.bulkMaxEntries} entries per request`,
+        },
+      ]);
     }
 
     const entries = dto.entries.map((entry, index): NewEntry => {

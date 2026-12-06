@@ -28,3 +28,39 @@ export function IsTimezone(options?: ValidationOptions): PropertyDecorator {
       validator: { validate: (value: unknown) => isValidTimezone(value) },
     });
 }
+
+export function IsDecimal(
+  maxDecimalPlaces: number,
+  options?: ValidationOptions,
+): PropertyDecorator {
+  const factor = 10 ** maxDecimalPlaces;
+  return (target, propertyName) =>
+    registerDecorator({
+      name: "isDecimal",
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: {
+        message: `$property must be a number with at most ${maxDecimalPlaces} decimal places`,
+        ...options,
+      },
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === "number" &&
+          Number.isFinite(value) &&
+          Math.abs(Math.round(value * factor) - value * factor) < 1e-6,
+      },
+    });
+}
+
+export function MaxCodePoints(max: number, options?: ValidationOptions): PropertyDecorator {
+  return (target, propertyName) =>
+    registerDecorator({
+      name: "maxCodePoints",
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: { message: `$property must be at most ${max} characters long`, ...options },
+      validator: {
+        validate: (value: unknown) => typeof value === "string" && [...value].length <= max,
+      },
+    });
+}

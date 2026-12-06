@@ -1,0 +1,43 @@
+import { describe, expect, it } from "bun:test";
+import { validateSync } from "class-validator";
+import { IsDecimal, MaxCodePoints } from "./validators";
+
+class Sample {
+  @IsDecimal(3)
+  weight: unknown;
+
+  @MaxCodePoints(5)
+  name: unknown;
+}
+
+function errorsFor(weight: unknown, name: unknown = "ok"): string[] {
+  const sample = Object.assign(new Sample(), { weight, name });
+  return validateSync(sample).map((error) => error.property);
+}
+
+describe("IsDecimal", () => {
+  it("accepts integers and up to three decimals", () => {
+    expect(errorsFor(100)).toEqual([]);
+    expect(errorsFor(102.5)).toEqual([]);
+    expect(errorsFor(0.001)).toEqual([]);
+    expect(errorsFor(1.1)).toEqual([]);
+  });
+
+  it("rejects extra precision including exponent notation values", () => {
+    expect(errorsFor(1.0001)).toEqual(["weight"]);
+    expect(errorsFor(0.0000001)).toEqual(["weight"]);
+  });
+
+  it("rejects non-finite and non-number values", () => {
+    expect(errorsFor(Number.NaN)).toEqual(["weight"]);
+    expect(errorsFor(Number.POSITIVE_INFINITY)).toEqual(["weight"]);
+    expect(errorsFor("10")).toEqual(["weight"]);
+  });
+});
+
+describe("MaxCodePoints", () => {
+  it("counts code points the way Postgres char_length does", () => {
+    expect(errorsFor(1, "abcde")).toEqual([]);
+    expect(errorsFor(1, "❤️❤️❤️")).toEqual(["name"]);
+  });
+});
