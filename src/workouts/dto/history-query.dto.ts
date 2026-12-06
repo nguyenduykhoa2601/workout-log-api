@@ -1,7 +1,12 @@
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from "class-validator";
 import { Trim, TrimLowercase } from "../../common/validation/transforms";
-import { IsIsoDateOrDateTime, IsTimezone, MaxCodePoints } from "../../common/validation/validators";
+import {
+  IsIsoDateOrDateTime,
+  IsTimezone,
+  MaxCodePoints,
+  NoControlCharacters,
+} from "../../common/validation/validators";
 import { SUPPORTED_WEIGHT_UNITS, type WeightUnit } from "../../units/weight-units";
 
 export const HARD_MAX_PAGE_SIZE = 500;
@@ -20,6 +25,7 @@ export class UnitQueryDto {
 }
 
 export class HistoryQueryDto extends UnitQueryDto {
+  @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()
   @IsString()
@@ -27,6 +33,7 @@ export class HistoryQueryDto extends UnitQueryDto {
   @Trim()
   exercise?: string;
 
+  @NoControlCharacters()
   @MaxCodePoints(50)
   @IsNotEmpty()
   @IsString()

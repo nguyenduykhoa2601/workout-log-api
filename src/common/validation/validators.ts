@@ -64,3 +64,18 @@ export function MaxCodePoints(max: number, options?: ValidationOptions): Propert
       },
     });
 }
+
+const CONTROL_CHARACTERS = /\p{Cc}/u;
+
+export function NoControlCharacters(options?: ValidationOptions): PropertyDecorator {
+  return (target, propertyName) =>
+    registerDecorator({
+      name: "noControlCharacters",
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: { message: "$property must not contain control characters", ...options },
+      validator: {
+        validate: (value: unknown) => typeof value !== "string" || !CONTROL_CHARACTERS.test(value),
+      },
+    });
+}

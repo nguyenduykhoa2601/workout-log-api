@@ -1,12 +1,17 @@
 import { IsDefined, IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
 import { type PeriodUnit } from "../../common/time/time";
 import { Trim, TrimLowercase } from "../../common/validation/transforms";
-import { IsIsoDateOrDateTime, MaxCodePoints } from "../../common/validation/validators";
+import {
+  IsIsoDateOrDateTime,
+  MaxCodePoints,
+  NoControlCharacters,
+} from "../../common/validation/validators";
 import { UnitQueryDto } from "../../workouts/dto/history-query.dto";
 
 export const PERIODS: PeriodUnit[] = ["week", "month", "quarter", "year"];
 
 export class CompareQueryDto extends UnitQueryDto {
+  @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()
   @IsString()

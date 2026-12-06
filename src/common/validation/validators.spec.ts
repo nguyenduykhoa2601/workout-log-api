@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { validateSync } from "class-validator";
-import { IsDecimal, MaxCodePoints } from "./validators";
+import { IsDecimal, MaxCodePoints, NoControlCharacters } from "./validators";
 
 class Sample {
   @IsDecimal(3)
@@ -39,5 +39,24 @@ describe("MaxCodePoints", () => {
   it("counts code points the way Postgres char_length does", () => {
     expect(errorsFor(1, "abcde")).toEqual([]);
     expect(errorsFor(1, "❤️❤️❤️")).toEqual(["name"]);
+  });
+});
+
+class Named {
+  @NoControlCharacters()
+  name: unknown;
+}
+
+describe("NoControlCharacters", () => {
+  const errors = (name: unknown) => validateSync(Object.assign(new Named(), { name })).length;
+
+  it("rejects NUL and other control characters that Postgres text cannot store", () => {
+    expect(errors("a\u0000b")).toBe(1);
+    expect(errors("tab\there")).toBe(1);
+  });
+
+  it("accepts ordinary and unicode text", () => {
+    expect(errors("Bench Press")).toBe(0);
+    expect(errors("Développé couché")).toBe(0);
   });
 });

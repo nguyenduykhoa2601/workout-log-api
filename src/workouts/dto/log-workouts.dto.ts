@@ -19,6 +19,7 @@ import {
   IsIsoDateOrDateTime,
   IsTimezone,
   MaxCodePoints,
+  NoControlCharacters,
 } from "../../common/validation/validators";
 import { SUPPORTED_WEIGHT_UNITS, type WeightUnit } from "../../units/weight-units";
 
@@ -55,6 +56,7 @@ export class WorkoutEntryDto {
   @IsDefined()
   date: string;
 
+  @NoControlCharacters()
   @MaxCodePoints(100)
   @IsNotEmpty()
   @IsString()
