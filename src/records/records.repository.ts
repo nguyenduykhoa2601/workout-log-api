@@ -14,10 +14,12 @@ interface RecordRow {
   estimated_1rm_kg: number;
 }
 
+const TIE_BREAK = "s.entry_id ASC, s.position ASC";
+
 const ORDERINGS: Record<keyof PersonalRecords, string> = {
-  heaviestSet: "s.weight_kg DESC, s.performed_at ASC, s.reps DESC",
-  highestVolumeSet: "s.volume_kg DESC, s.performed_at ASC",
-  bestEstimatedOneRepMax: "s.estimated_1rm_kg DESC, s.performed_at ASC",
+  heaviestSet: `s.weight_kg DESC, s.performed_at ASC, s.reps DESC, ${TIE_BREAK}`,
+  highestVolumeSet: `s.volume_kg DESC, s.performed_at ASC, s.weight_kg DESC, ${TIE_BREAK}`,
+  bestEstimatedOneRepMax: `s.estimated_1rm_kg DESC, s.performed_at ASC, s.weight_kg DESC, ${TIE_BREAK}`,
 };
 
 function toRecordSet(row: RecordRow | null): RecordSet | null {
@@ -41,11 +43,12 @@ export class RecordsRepository {
   /*
    * Each record is a separate ORDER BY ... LIMIT 1 so that, without a date
    * range, every one is a single descent of its (user_id, exercise_key,
-   * metric DESC) index instead of a scan of the user's history.
+   * metric DESC) index instead of a scan of the user's history. Unloaded
+   * bodyweight sets are excluded because every weight-based metric is 0.
    */
   async findRecords(query: RecordQuery): Promise<PersonalRecords> {
     const values: unknown[] = [query.userId, query.exerciseKey];
-    const conditions = ["s.user_id = $1", "s.exercise_key = $2"];
+    const conditions = ["s.user_id = $1", "s.exercise_key = $2", "s.weight_kg > 0"];
     if (query.range?.from) {
       values.push(query.range.from);
       conditions.push(`s.performed_at >= $${values.length}`);

@@ -176,7 +176,41 @@ describe("GET /users/:userId/personal-records", () => {
       highestVolumeSet: null,
       bestEstimatedOneRepMax: null,
     });
-    expect(body.meta.message).toBe("No sets logged for Deadlift yet");
+    expect(body.meta.message).toBe("No weighted sets logged for Deadlift yet");
+  });
+
+  it("ignores unloaded bodyweight sets for weight-based records", async () => {
+    await log([
+      entry("2026-11-01", "Pull Up", set(5, 0)),
+      entry("2026-11-08", "Pull Up", set(15, 0), set(6, 10)),
+    ]);
+
+    const { body } = await app.get<RecordsResponse>(recordsPath(), { exercise: "Pull Up" });
+
+    expect(body.data.records.heaviestSet).toMatchObject({ weight: 10, reps: 6 });
+    expect(body.data.records.highestVolumeSet?.value).toBe(60);
+  });
+
+  it("returns no records when every set is unloaded", async () => {
+    await log([entry("2026-11-01", "Pull Up", set(12, 0))]);
+
+    const { body } = await app.get<RecordsResponse>(recordsPath(), { exercise: "Pull Up" });
+
+    expect(body.data.records.heaviestSet).toBeNull();
+    expect(body.meta.message).toBe("No weighted sets logged for Pull Up yet");
+  });
+
+  it("breaks equal volume ties the same way regardless of set order", async () => {
+    await log([entry("2026-11-01", "Bench Press", set(10, 50), set(5, 100))]);
+    await log([entry("2026-11-01", "Bench Press", set(5, 100), set(10, 50))], OTHER_USER);
+
+    const first = await app.get<RecordsResponse>(recordsPath(), { exercise: "Bench Press" });
+    const second = await app.get<RecordsResponse>(recordsPath(OTHER_USER), {
+      exercise: "Bench Press",
+    });
+
+    expect(first.body.data.records.highestVolumeSet).toMatchObject({ weight: 100, reps: 5 });
+    expect(second.body.data.records.highestVolumeSet).toMatchObject({ weight: 100, reps: 5 });
   });
 
   it("says the range is empty when a ranged query finds nothing", async () => {
@@ -189,7 +223,7 @@ describe("GET /users/:userId/personal-records", () => {
     });
 
     expect(body.data.records.heaviestSet).toBeNull();
-    expect(body.meta.message).toBe("No sets logged for Bench Press in this range");
+    expect(body.meta.message).toBe("No weighted sets logged for Bench Press in this range");
   });
 
   it("requires an exercise", async () => {
@@ -314,7 +348,7 @@ describe("GET /users/:userId/personal-records/compare", () => {
         improved: null,
       });
     }
-    expect(body.meta.message).toBe("No sets logged for Bench Press in this range");
+    expect(body.meta.message).toBe("No weighted sets logged for Bench Press in this range");
   });
 
   it("reports the current value with a null change when only the previous period is empty", async () => {

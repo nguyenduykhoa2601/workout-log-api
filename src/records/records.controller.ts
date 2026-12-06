@@ -24,7 +24,7 @@ export interface RecordsResponse {
 }
 
 export function emptyMessage(exerciseName: string, ranged: boolean): string {
-  return `No sets logged for ${exerciseName}${ranged ? " in this range" : " yet"}`;
+  return `No weighted sets logged for ${exerciseName}${ranged ? " in this range" : " yet"}`;
 }
 
 export interface ComparisonResponse {
