@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "bun test",
-    "migrate": "bun run scripts/migrate.ts"
+    "migrate": "bun run scripts/migrate.ts",
+    "seed": "bun run scripts/seed.ts",
+    "benchmark": "bun run scripts/benchmark.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
