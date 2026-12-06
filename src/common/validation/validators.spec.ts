@@ -61,6 +61,6 @@ describe("NoControlCharacters", () => {
 
   it("accepts ordinary and unicode text", () => {
     expect(errors("Bench Press")).toBe(0);
-    expect(errors("Développé couché")).toBe(0);
+    expect(errors(`Caf${String.fromCodePoint(0xe9)} Squat`)).toBe(0);
   });
 });
