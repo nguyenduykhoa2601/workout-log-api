@@ -6,6 +6,7 @@ export interface ExerciseDefinition {
 
 export interface ExerciseCatalog {
   list(muscleGroup?: string): ExerciseDefinition[];
+  find(exerciseKey: string): ExerciseDefinition | undefined;
   muscleGroups(): string[];
   hasMuscleGroup(muscleGroup: string): boolean;
   muscleGroupsFor(exerciseKey: string): string[];

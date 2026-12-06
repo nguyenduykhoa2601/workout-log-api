@@ -6,6 +6,7 @@ import { DatabaseModule } from "./database/database.module";
 import { ExercisesModule } from "./exercises/exercises.module";
 import { HealthModule } from "./health/health.module";
 import { UnitsModule } from "./units/units.module";
+import { WorkoutsModule } from "./workouts/workouts.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { UnitsModule } from "./units/units.module";
     DatabaseModule,
     UnitsModule,
     ExercisesModule,
+    WorkoutsModule,
     HealthModule,
   ],
 })

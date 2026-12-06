@@ -44,6 +44,10 @@ export class InMemoryExerciseCatalog implements ExerciseCatalog {
     return exercises.filter((exercise) => exercise.muscleGroups.includes(group));
   }
 
+  find(key: string): ExerciseDefinition | undefined {
+    return this.byKey.get(key);
+  }
+
   muscleGroups(): string[] {
     return [...this.byMuscleGroup.keys()].sort();
   }
