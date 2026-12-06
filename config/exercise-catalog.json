@@ -1,0 +1,31 @@
+{
+  "exercises": [
+    { "name": "Bench Press", "muscleGroups": ["chest", "triceps", "shoulders"] },
+    { "name": "Incline Bench Press", "muscleGroups": ["chest", "shoulders", "triceps"] },
+    { "name": "Dumbbell Bench Press", "muscleGroups": ["chest", "triceps", "shoulders"] },
+    { "name": "Push Up", "muscleGroups": ["chest", "triceps", "shoulders"] },
+    { "name": "Dip", "muscleGroups": ["chest", "triceps"] },
+    { "name": "Overhead Press", "muscleGroups": ["shoulders", "triceps"] },
+    { "name": "Lateral Raise", "muscleGroups": ["shoulders"] },
+    { "name": "Back Squat", "muscleGroups": ["quadriceps", "glutes", "hamstrings"] },
+    { "name": "Front Squat", "muscleGroups": ["quadriceps", "glutes", "core"] },
+    { "name": "Leg Press", "muscleGroups": ["quadriceps", "glutes"] },
+    { "name": "Lunge", "muscleGroups": ["quadriceps", "glutes", "hamstrings"] },
+    { "name": "Deadlift", "muscleGroups": ["hamstrings", "glutes", "back"] },
+    { "name": "Romanian Deadlift", "muscleGroups": ["hamstrings", "glutes"] },
+    { "name": "Hip Thrust", "muscleGroups": ["glutes", "hamstrings"] },
+    { "name": "Leg Curl", "muscleGroups": ["hamstrings"] },
+    { "name": "Calf Raise", "muscleGroups": ["calves"] },
+    { "name": "Pull Up", "muscleGroups": ["back", "biceps"] },
+    { "name": "Chin Up", "muscleGroups": ["back", "biceps"] },
+    { "name": "Barbell Row", "muscleGroups": ["back", "biceps"] },
+    { "name": "Lat Pulldown", "muscleGroups": ["back", "biceps"] },
+    { "name": "Seated Cable Row", "muscleGroups": ["back", "biceps"] },
+    { "name": "Barbell Curl", "muscleGroups": ["biceps"] },
+    { "name": "Hammer Curl", "muscleGroups": ["biceps", "forearms"] },
+    { "name": "Triceps Pushdown", "muscleGroups": ["triceps"] },
+    { "name": "Skull Crusher", "muscleGroups": ["triceps"] },
+    { "name": "Plank", "muscleGroups": ["core"] },
+    { "name": "Hanging Leg Raise", "muscleGroups": ["core"] }
+  ]
+}
