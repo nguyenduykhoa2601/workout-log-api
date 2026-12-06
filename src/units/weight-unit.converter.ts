@@ -5,8 +5,14 @@ const STORAGE_PRECISION = 4;
 const DISPLAY_PRECISION = 2;
 
 export function roundTo(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round((value + Number.EPSILON) * factor) / factor;
+  const magnitude = Math.abs(value);
+  const text = String(magnitude);
+  if (text.includes("e")) {
+    const factor = 10 ** decimals;
+    return (Math.sign(value) * Math.round(magnitude * factor)) / factor;
+  }
+  const rounded = Number(`${Math.round(Number(`${text}e${decimals}`))}e-${decimals}`);
+  return value < 0 ? -rounded : rounded;
 }
 
 @Injectable()

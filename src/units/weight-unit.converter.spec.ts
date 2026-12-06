@@ -49,5 +49,21 @@ describe("roundTo", () => {
   it("rounds half away from zero at the given precision", () => {
     expect(roundTo(1.005, 2)).toBe(1.01);
     expect(roundTo(2.675, 2)).toBe(2.68);
+    expect(roundTo(2.135, 2)).toBe(2.14);
+    expect(roundTo(1234.5675, 3)).toBe(1234.568);
+    expect(roundTo(-2.135, 2)).toBe(-2.14);
+  });
+
+  it("handles values printed in exponent notation", () => {
+    expect(roundTo(0.0000001, 2)).toBe(0);
+  });
+
+  it("matches decimal rounding for every four-decimal value below 50", () => {
+    const mismatches: number[] = [];
+    for (let i = 0; i < 500_000; i += 1) {
+      const hundredths = Math.floor(i / 100) + (i % 100 >= 50 ? 1 : 0);
+      if (roundTo(i / 10_000, 2) !== hundredths / 100) mismatches.push(i / 10_000);
+    }
+    expect(mismatches).toEqual([]);
   });
 });
