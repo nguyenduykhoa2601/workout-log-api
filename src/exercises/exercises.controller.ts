@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, Inject, Query } from "@nestjs/common";
+import { Controller, Get, Inject, Query } from "@nestjs/common";
+import { ApiException } from "../common/errors/api.exception";
+import { ErrorCode } from "../common/errors/error-codes";
 import { EXERCISE_CATALOG, type ExerciseCatalog } from "./exercise-catalog";
 
 @Controller("exercises")
@@ -8,8 +10,13 @@ export class ExercisesController {
   @Get()
   list(@Query("muscleGroup") muscleGroup?: string) {
     if (muscleGroup !== undefined && !this.catalog.hasMuscleGroup(muscleGroup)) {
-      throw new BadRequestException(
-        `Unknown muscle group "${muscleGroup}". Known groups: ${this.catalog.muscleGroups().join(", ")}`,
+      throw ApiException.badRequest(
+        ErrorCode.UnknownMuscleGroup,
+        `Unknown muscle group "${muscleGroup}"`,
+        {
+          field: "muscleGroup",
+          message: `must be one of: ${this.catalog.muscleGroups().join(", ")}`,
+        },
       );
     }
     return {
