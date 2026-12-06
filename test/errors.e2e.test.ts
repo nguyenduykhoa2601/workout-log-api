@@ -147,11 +147,26 @@ describe("error envelope", () => {
     expect(response.body.error.requestId).toBe("trace-123");
   });
 
-  it("returns NOT_FOUND for an unknown route", async () => {
-    const { status, body } = await app.get<ErrorBody>("/api/v1/nope");
+  it.each(["/api/v1/nope", "/nope", "/health/extra"])(
+    "returns a JSON NOT_FOUND for the unknown route %s",
+    async (path) => {
+      const response = await fetch(`${app.baseUrl}${path}`);
+      const body = (await response.json()) as ErrorBody;
 
-    expect(status).toBe(404);
-    expect(body.error.code).toBe("NOT_FOUND");
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(body.error.code).toBe("NOT_FOUND");
+      expect(body.error.requestId).toBeString();
+    },
+  );
+
+  it("rejects a body that is not JSON with 415", async () => {
+    const { status, body } = await app.postRaw<ErrorBody>(workoutsPath(), "entries=1", {
+      "content-type": "application/x-www-form-urlencoded",
+    });
+
+    expect(status).toBe(415);
+    expect(body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
   });
 });
 

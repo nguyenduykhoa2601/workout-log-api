@@ -1,9 +1,6 @@
 import "reflect-metadata";
 import { type AddressInfo } from "node:net";
 import { join } from "node:path";
-import { type INestApplication } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
-import { Logger } from "nestjs-pino";
 import { type Pool } from "pg";
 import { migrate } from "../../src/database/migrator";
 import { createPool } from "../../src/database/pool";
@@ -66,7 +63,7 @@ async function toResponse<T>(response: Response): Promise<ApiResponse<T>> {
 }
 
 /**
- * Boots the application exactly as src/main.ts does, but on an ephemeral port and against the
+ * Boots the application through the same factory as src/main.ts, but on an ephemeral port and the
  * test database. Migrations run once per process, however many test files start an app.
  */
 export async function startTestApp(): Promise<TestApp> {
@@ -80,14 +77,8 @@ export async function startTestApp(): Promise<TestApp> {
   await migrated;
 
   // Imported lazily so that the configuration module sees TEST_ENV.
-  const { AppModule } = await import("../../src/app.module");
-  const { configureApp } = await import("../../src/app.setup");
-  const app: INestApplication = await NestFactory.create(AppModule, {
-    bufferLogs: true,
-    bodyParser: false,
-  });
-  app.useLogger(app.get(Logger));
-  configureApp(app);
+  const { createApp } = await import("../../src/app.factory");
+  const app = await createApp();
   await app.listen(0, "127.0.0.1");
   const { port } = app.getHttpServer().address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;

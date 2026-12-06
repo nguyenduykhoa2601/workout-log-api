@@ -6,7 +6,6 @@ export const ErrorCode = {
   InvalidCursor: "INVALID_CURSOR",
   UnknownMuscleGroup: "UNKNOWN_MUSCLE_GROUP",
   NotFound: "NOT_FOUND",
-  MethodNotAllowed: "METHOD_NOT_ALLOWED",
   UnsupportedMediaType: "UNSUPPORTED_MEDIA_TYPE",
   RateLimited: "RATE_LIMITED",
   IdempotencyKeyReused: "IDEMPOTENCY_KEY_REUSED",
