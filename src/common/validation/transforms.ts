@@ -7,3 +7,8 @@ export const TrimLowercase = (): PropertyDecorator =>
 
 export const Trim = (): PropertyDecorator =>
   Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value));
+
+export const ToInteger = (): PropertyDecorator =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" && /^-?\d+$/.test(value) ? Number(value) : value,
+  );

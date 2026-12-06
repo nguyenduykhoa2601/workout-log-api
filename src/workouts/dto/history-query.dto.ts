@@ -1,6 +1,5 @@
-import { Type } from "class-transformer";
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from "class-validator";
-import { Trim, TrimLowercase } from "../../common/validation/transforms";
+import { ToInteger, Trim, TrimLowercase } from "../../common/validation/transforms";
 import {
   HasLetterOrDigit,
   IsIsoDateOrDateTime,
@@ -55,7 +54,7 @@ export class HistoryQueryDto extends UnitQueryDto {
   @Min(1)
   @IsInt()
   @IsOptional()
-  @Type(() => Number)
+  @ToInteger()
   limit?: number;
 
   @MaxCodePoints(512)

@@ -8,9 +8,10 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
 } from "@nestjs/common";
-import { type Response } from "express";
+import { type Request, type Response } from "express";
 import { ApiException } from "../common/errors/api.exception";
 import { ErrorCode } from "../common/errors/error-codes";
 import { HistoryQueryDto, UnitQueryDto } from "./dto/history-query.dto";
@@ -47,8 +48,18 @@ export class WorkoutsController {
     @Param() params: UserParamsDto,
     @Body() body: LogWorkoutsDto,
     @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ data: EntryView[]; meta: { created: number } }> {
+    const keyHeaders = request.rawHeaders.filter(
+      (value, index) => index % 2 === 0 && value.toLowerCase() === "idempotency-key",
+    );
+    if (keyHeaders.length > 1) {
+      throw ApiException.badRequest(ErrorCode.ValidationFailed, "Invalid Idempotency-Key header", {
+        field: "Idempotency-Key",
+        message: "must be sent once",
+      });
+    }
     if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(idempotencyKey)) {
       throw ApiException.badRequest(ErrorCode.ValidationFailed, "Invalid Idempotency-Key header", {
         field: "Idempotency-Key",

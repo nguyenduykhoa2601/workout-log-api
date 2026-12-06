@@ -131,6 +131,45 @@ describe("POST /users/:userId/workouts validation", () => {
     expect(status).toBe(400);
     expect(errorFields(body)).toEqual(["Idempotency-Key"]);
   });
+
+  it("rejects an Idempotency-Key sent more than once", async () => {
+    const headers = new Headers({ "content-type": "application/json" });
+    headers.append("idempotency-key", "first");
+    headers.append("idempotency-key", "second");
+    const response = await fetch(`${app.baseUrl}${workoutsPath()}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(validBody()),
+    });
+
+    expect(response.status).toBe(400);
+    expect(errorFields((await response.json()) as ErrorBody)).toEqual(["Idempotency-Key"]);
+  });
+
+  it("accepts 1900-01-01 in a timezone ahead of UTC", async () => {
+    const { status } = await app.post(workoutsPath(), {
+      timezone: "Asia/Tokyo",
+      entries: [{ date: "1900-01-01", exerciseName: "Deadlift", sets: [set(1, 100)] }],
+    });
+
+    expect(status).toBe(201);
+  });
+});
+
+describe("query validation", () => {
+  it.each(["1e2", "1.0", "0x10", ""])("rejects limit=%p", async (limit) => {
+    const { status, body } = await app.get<ErrorBody>(workoutsPath(), { limit });
+
+    expect(status).toBe(400);
+    expect(errorFields(body)).toEqual(["limit"]);
+  });
+
+  it("rejects unknown query parameters on the exercises endpoint", async () => {
+    const { status, body } = await app.get<ErrorBody>("/api/v1/exercises", { foo: "1" });
+
+    expect(status).toBe(400);
+    expect(errorFields(body)).toEqual(["foo"]);
+  });
 });
 
 describe("error envelope", () => {

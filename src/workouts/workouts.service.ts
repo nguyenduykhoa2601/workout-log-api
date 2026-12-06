@@ -34,7 +34,7 @@ type SerializedEntry = Omit<StoredEntry, "performedAt" | "createdAt"> & {
 };
 
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
-const EARLIEST_DATE = new Date("1900-01-01T00:00:00Z");
+const EARLIEST_LOCAL_DATE = "1900-01-01";
 
 @Injectable()
 export class WorkoutsService {
@@ -127,6 +127,7 @@ export class WorkoutsService {
     const limits = this.config.get("limits", { infer: true });
     const timezone = dto.timezone ?? DEFAULT_TIMEZONE;
     const latest = new Date(now.getTime() + MAX_FUTURE_SKEW_MS);
+    const earliest = parseInstant(EARLIEST_LOCAL_DATE, timezone);
     const problems: ErrorDetail[] = [];
 
     if (dto.entries.length > limits.bulkMaxEntries) {
@@ -140,7 +141,7 @@ export class WorkoutsService {
 
     const entries = dto.entries.map((entry, index): NewEntry => {
       const performedAt = parseInstant(entry.date, timezone);
-      if (performedAt > latest || performedAt < EARLIEST_DATE) {
+      if (performedAt > latest || performedAt < earliest) {
         problems.push({
           field: `entries[${index}].date`,
           message: "date must be between 1900-01-01 and one day from now",
