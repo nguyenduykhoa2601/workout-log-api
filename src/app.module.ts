@@ -5,6 +5,7 @@ import { configuration } from "./config/configuration";
 import { DatabaseModule } from "./database/database.module";
 import { ExercisesModule } from "./exercises/exercises.module";
 import { HealthModule } from "./health/health.module";
+import { RecordsModule } from "./records/records.module";
 import { UnitsModule } from "./units/units.module";
 import { WorkoutsModule } from "./workouts/workouts.module";
 
@@ -19,6 +20,7 @@ import { WorkoutsModule } from "./workouts/workouts.module";
     DatabaseModule,
     UnitsModule,
     ExercisesModule,
+    RecordsModule,
     WorkoutsModule,
     HealthModule,
   ],

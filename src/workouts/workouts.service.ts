@@ -10,7 +10,8 @@ import { EXERCISE_CATALOG, type ExerciseCatalog } from "../exercises/exercise-ca
 import { displayExerciseName, exerciseKey } from "../exercises/exercise-name";
 import { IdempotencyRepository } from "../idempotency/idempotency.repository";
 import { stableHash } from "../idempotency/stable-hash";
-import { WeightUnitConverter } from "../units/weight-unit.converter";
+import { ONE_REP_MAX_FORMULA, type OneRepMaxFormula, setVolume } from "../records/one-rep-max";
+import { roundTo, WeightUnitConverter } from "../units/weight-unit.converter";
 import { type HistoryQueryDto } from "./dto/history-query.dto";
 import { type LogWorkoutsDto } from "./dto/log-workouts.dto";
 import { type HistoryFilter } from "./history.types";
@@ -44,6 +45,7 @@ export class WorkoutsService {
     private readonly converter: WeightUnitConverter,
     private readonly config: ConfigService<AppConfig, true>,
     @Inject(EXERCISE_CATALOG) private readonly catalog: ExerciseCatalog,
+    @Inject(ONE_REP_MAX_FORMULA) private readonly oneRepMax: OneRepMaxFormula,
   ) {}
 
   async log(
@@ -150,12 +152,17 @@ export class WorkoutsService {
         exerciseName: this.catalog.find(key)?.name ?? displayExerciseName(entry.exerciseName),
         exerciseKey: key,
         performedAt,
-        sets: entry.sets.map((set) => ({
-          reps: set.reps,
-          weight: set.weight,
-          unit: set.unit,
-          weightKg: this.converter.toKilograms(set.weight, set.unit),
-        })),
+        sets: entry.sets.map((set) => {
+          const weightKg = this.converter.toKilograms(set.weight, set.unit);
+          return {
+            reps: set.reps,
+            weight: set.weight,
+            unit: set.unit,
+            weightKg,
+            volumeKg: roundTo(setVolume(weightKg, set.reps), 4),
+            estimatedOneRepMaxKg: roundTo(this.oneRepMax.estimate(weightKg, set.reps), 4),
+          };
+        }),
       };
     });
 

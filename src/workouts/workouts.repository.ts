@@ -111,10 +111,11 @@ export class WorkoutsRepository {
     );
     await client.query(
       `INSERT INTO workout_sets
-         (entry_id, position, user_id, exercise_key, performed_at, reps, weight, unit, weight_kg)
+         (entry_id, position, user_id, exercise_key, performed_at,
+          reps, weight, unit, weight_kg, volume_kg, estimated_1rm_kg)
        SELECT * FROM unnest(
          $1::uuid[], $2::smallint[], $3::text[], $4::text[], $5::timestamptz[],
-         $6::integer[], $7::numeric[], $8::text[], $9::numeric[]
+         $6::integer[], $7::numeric[], $8::text[], $9::numeric[], $10::numeric[], $11::numeric[]
        )`,
       [
         sets.map(({ entry }) => entry.id),
@@ -126,10 +127,21 @@ export class WorkoutsRepository {
         sets.map(({ set }) => set.weight),
         sets.map(({ set }) => set.unit),
         sets.map(({ set }) => set.weightKg),
+        sets.map(({ set }) => set.volumeKg),
+        sets.map(({ set }) => set.estimatedOneRepMaxKg),
       ],
     );
 
     const createdAt = new Map(rows.map((row) => [row.id, row.created_at]));
-    return entries.map((entry) => ({ ...entry, createdAt: createdAt.get(entry.id) as Date }));
+    return entries.map((entry) => ({
+      ...entry,
+      sets: entry.sets.map(({ reps, weight, unit, weightKg }) => ({
+        reps,
+        weight,
+        unit,
+        weightKg,
+      })),
+      createdAt: createdAt.get(entry.id) as Date,
+    }));
   }
 }
