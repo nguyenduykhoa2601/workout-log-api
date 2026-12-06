@@ -21,11 +21,15 @@ describe("IsDecimal", () => {
     expect(errorsFor(102.5)).toEqual([]);
     expect(errorsFor(0.001)).toEqual([]);
     expect(errorsFor(1.1)).toEqual([]);
+    expect(errorsFor(9999.999)).toEqual([]);
+    expect(errorsFor(135.5)).toEqual([]);
   });
 
   it("rejects extra precision including exponent notation values", () => {
     expect(errorsFor(1.0001)).toEqual(["weight"]);
     expect(errorsFor(0.0000001)).toEqual(["weight"]);
+    expect(errorsFor(10.0000000001)).toEqual(["weight"]);
+    expect(errorsFor(1e-10)).toEqual(["weight"]);
   });
 
   it("rejects non-finite and non-number values", () => {

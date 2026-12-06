@@ -33,7 +33,6 @@ export function IsDecimal(
   maxDecimalPlaces: number,
   options?: ValidationOptions,
 ): PropertyDecorator {
-  const factor = 10 ** maxDecimalPlaces;
   return (target, propertyName) =>
     registerDecorator({
       name: "isDecimal",
@@ -47,7 +46,7 @@ export function IsDecimal(
         validate: (value: unknown) =>
           typeof value === "number" &&
           Number.isFinite(value) &&
-          Math.abs(Math.round(value * factor) - value * factor) < 1e-6,
+          Number(value.toFixed(maxDecimalPlaces)) === value,
       },
     });
 }
