@@ -13,12 +13,24 @@ import { type ErrorBody, ErrorCode } from "./error-codes";
 const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.BAD_REQUEST]: ErrorCode.ValidationFailed,
   [HttpStatus.NOT_FOUND]: ErrorCode.NotFound,
+  [HttpStatus.METHOD_NOT_ALLOWED]: ErrorCode.MethodNotAllowed,
   [HttpStatus.CONFLICT]: ErrorCode.Conflict,
   [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCode.PayloadTooLarge,
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: ErrorCode.UnsupportedMediaType,
+  [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RateLimited,
   [HttpStatus.SERVICE_UNAVAILABLE]: ErrorCode.ServiceUnavailable,
 };
 
 const PG_QUERY_CANCELED = "57014";
+const UNAVAILABLE_CODES = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "57P01",
+  "57P03",
+  "53300",
+]);
+const POOL_TIMEOUT_MESSAGE = "timeout exceeded when trying to connect";
 
 interface BodyParserError {
   type?: string;
@@ -75,7 +87,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
-      const code = STATUS_CODES[status] ?? ErrorCode.InternalError;
+      const fallback = status < 500 ? ErrorCode.BadRequest : ErrorCode.InternalError;
+      const code = STATUS_CODES[status] ?? fallback;
       return this.build(status, code, this.messageOf(exception));
     }
 
@@ -87,10 +100,27 @@ export class HttpExceptionFilter implements ExceptionFilter {
       );
     }
 
+    if (this.isDatabaseUnavailable(exception)) {
+      return this.build(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.ServiceUnavailable,
+        "The database is temporarily unavailable; retry shortly",
+      );
+    }
+
     return this.build(
       HttpStatus.INTERNAL_SERVER_ERROR,
       ErrorCode.InternalError,
       "An unexpected error occurred",
+    );
+  }
+
+  private isDatabaseUnavailable(exception: unknown): boolean {
+    if (!(exception instanceof Error)) return false;
+    const code = (exception as PgError).code;
+    return (
+      (code !== undefined && UNAVAILABLE_CODES.has(code)) ||
+      exception.message.includes(POOL_TIMEOUT_MESSAGE)
     );
   }
 

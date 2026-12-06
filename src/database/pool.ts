@@ -14,7 +14,9 @@ export interface PoolOptions {
   url: string;
   max: number;
   statementTimeoutMs: number;
+  connectionTimeoutMs?: number;
   applicationName?: string;
+  onError?: (error: Error) => void;
 }
 
 export function createPool(options: PoolOptions): Pool {
@@ -22,8 +24,12 @@ export function createPool(options: PoolOptions): Pool {
     connectionString: options.url,
     max: options.max,
     statement_timeout: options.statementTimeoutMs,
+    idle_in_transaction_session_timeout: options.statementTimeoutMs * 2,
+    connectionTimeoutMillis: options.connectionTimeoutMs ?? 5000,
     application_name: options.applicationName ?? "workout-log-api",
     types: typeParsers,
   };
-  return new Pool(config);
+  const pool = new Pool(config);
+  pool.on("error", options.onError ?? (() => undefined));
+  return pool;
 }
